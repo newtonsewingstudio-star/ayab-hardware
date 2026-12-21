@@ -1,0 +1,2 @@
+sliplib==0.6.2
+Pillow==13.0.0
