@@ -12,6 +12,8 @@ def validate():
  if len(boot)>0x8000 or boot[3]>>4!=2:raise ValueError('Bootloader mismatch')
  print('4 MB image verified:',len(data),'bytes per slot available:',0x1d0000)
 def install():
+ if os.environ['AYAB_SERIAL'].replace(':','').lower()!='1c2904cb0bfc':
+  raise RuntimeError('Not the original V30')
  ports=[p.device for p in comports() if (p.serial_number or '').lower()==os.environ['AYAB_SERIAL'].lower() and p.vid==0x303a]
  if ports!=[os.environ.get('AYAB_PORT','COM5')]:raise RuntimeError('Original board must be on the selected port')
  cmd=[sys.executable,'-m','esptool','--chip','esp32s3','--port',os.environ.get('AYAB_PORT','COM5'),'--baud','921600']
@@ -24,7 +26,7 @@ def install():
  blank.write_bytes(bytes([255])*8192)
  subprocess.run(cmd+['write-flash','--flash-size','4MB','0x0',str(build/'bootloader.bin'),'0x8000',str(build/'partitions.bin'),'0x5e000',str(blank),'0x60000',str(build/'firmware.bin')],check=True)
  time.sleep(3)
- for args in [['work/check.py'],['work/client.py','status'],['work/six.py'],['work/client.py']]:
+ for args in [['work/check.py'],['work/client.py','status'],['work/six.py']]:
   subprocess.run([sys.executable]+args,cwd=root,check=True)
 if __name__=='__main__':
  validate()

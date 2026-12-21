@@ -22,5 +22,15 @@ def test(data,key):
    assert body==data and hashlib.sha256(body).digest()==meta[4:]
    b.sendall(b'OK')
    assert f.result()=='staged'
+ for slot,digest,valid in [(16,data[-32:],False),(17,bytes(32),False),(17,data[-32:],True)]:
+  a,b=socket.socketpair()
+  with a,b:
+   b.sendall(magic+os.urandom(32)+bytes([slot])+digest)
+   try:result=offer(a,data,key,17)
+   except RuntimeError:
+    assert not valid
+   else:
+    assert valid and result=='current'
+ print('PASS alternate slot and reboot digest checks')
  print('PASS transfer, digest, signature, altered metadata rejection, fresh challenge, already-current skip')
 if __name__=='__main__':test(*image())
