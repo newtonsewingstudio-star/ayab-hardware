@@ -1,44 +1,78 @@
-# KH910 Rev B V30 · Stage 6 wireless bench firmware
+# KH910 Rev B V30 | Stage 6 wireless bench firmware
 
-December 21, 2026. ESP32-S3, 4 MB DIO flash. Machine outputs disabled. Bench only. Keep the machine and external supplies disconnected. API 6 information works over USB. Init, Start and Test return NOT_READY. Wi-Fi is station only. No hotspot, browser dashboard or wireless knitting control.
+Keep the machine and external supplies disconnected. USB power only. No solenoid,
+LED or buzzer drive. API 6 Init, Start and Test remain disabled. No AP or web server.
+Use the original native ESP32-S3 USB serial 1C:29:04:CB:0B:FC.
 
-## Verified on the original board
+## Desktop setup
 
-USB installation, input snapshots, Wi-Fi reconnect after reset, UDP telemetry and the updater's already-current response. A real wireless image swap, MCP bus validation and USER switch transitions remain unverified. The previous Hall and supply readings were zero with no machine connected. Do not use the optional bus probe until pull-up voltages are checked.
+From this directory in PowerShell, install Python 3.12 with Tk and run
 
-## Windows desktop handoff
+    python -m venv .venv
+    .\.venv\Scripts\Activate.ps1
+    python -m pip install -r requirements.txt
 
-Use a short checkout path. Open PowerShell here with Python 3.11+ and Tk. Use the same Windows account for signing across sessions. The desktop must be on the same trusted LAN. The board targets the IPv4 address recorded during USB provisioning. Changing computers or DHCP addresses requires provisioning the destination again. Reserve the desktop address on the router if possible.
+The signer is a portable, **unencrypted** P-256 PKCS8 file. Keep it private.
+Default location is %LOCALAPPDATA%\AYAB-V30\signer.pem under the current user.
+For another computer, transfer the same file securely outside the checkout,
+or set AYAB_SIGNING_KEY to its absolute path on a protected removable drive.
+Keep an encrypted offline copy. Anyone with this file can authorize firmware.
+Never commit the signer, Wi-Fi configuration or flash backups. The legacy DPAPI
+file is unused. The public key is embedded in src/ota_pub.h.
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python -m serial.tools.list_ports -v
-$env:AYAB_PORT = 'COM5'  # replace with the observed port
-$env:AYAB_SERIAL = 'replace-with-USB-serial'
-pio run
-```
+Only for an intentional new trust root, run `python signing.py --new-usb-key`
+before compiling. It creates a missing signer or reuses the selected file.
+Changing the public key requires USB installation. For regular builds use
 
-Only the public verification key is tracked. The original private key is protected by Windows DPAPI. Copying that file to a new Windows account generally will not work. If the matching key is already usable, skip key creation. Otherwise use a fresh desktop checkout and intentionally rotate the key once over USB. This replaces the trusted public key in the build. Keep the original checkout and key intact. No new key can authorize an update to the old firmware over Wi-Fi.
+    pio run
+    python install_usb.py
+    python test_ota.py
+    python test_discovery.py
+    python test_stage6.py
 
-```powershell
-python signing.py --new-usb-key
-pio run
-python install_usb.py
-python test_ota.py
-python install_usb.py --install
-```
+The installer without flags checks the image and 4 MB layout offline. The tests
+simulate host interactions. They cannot validate a physical board.
 
-Installer saves a private 4 MB backup, checks layout and writes bootloader, partition table, empty OTA metadata and slot 0. NVS is retained. Setup then asks for Wi-Fi credentials locally. To change the laptop destination without reflashing run **python work/client.py** over USB and enter the network again. Use **python work/client.py status** to check the address. Do not commit credentials, local backups or signing keys.
+## USB migration and recovery
 
-## Wireless workflow
+    python stage6.py status
+    python stage6.py install
 
-Run **pio run**, **python test_ota.py**, then **python update_board.py BOARD_IP**. The laptop temporarily listens on TCP 49107. Board polls every 15 seconds. Allow the updater on the trusted private network if prompted. UDP 49106 carries raw readings to the setup app. Transfers are signed, not encrypted. Default Arduino boot validation does not guarantee application-level rollback. Keep USB available for recovery.
+Install saves a private 4 MB dump under work, checks the prior partition table,
+writes bootloader, table, cleared OTA metadata and slot 0, and preserves NVS.
+Keep USB available. Automatic application rollback is not guaranteed. If an
+image fails to boot, enter ROM download mode and use USB to reinstall a known
+good validated build with the correct signer. Keep the matching full dump
+offline for same-board recovery. Never flash the diagnostic project here.
 
-## Contents
+Saved SSID and password are reused. The old host bytes are retained for NVS
+compatibility and ignored. For a network change only, set AYAB_SERIAL and
+AYAB_PORT from the status output, run `python work/client.py`, save the new
+network and close the setup window before starting bench.py.
 
-- src contains the active firmware and public key. The older bench.h is inactive.
-- work contains the earlier USB, Stage 6 and AP snapshots, protocol checks and provisioning tool. Historical AP tooling is for the retired firmware only.
-- diagnostic is a separate initial RAM test project. Do not upload it over the OTA layout.
-- SHA256SUMS.txt records original laptop build hashes. Build outputs, logs, raw flash dumps and tool caches remain local. Desktop portability edits cover the build folder, serial selection, routing, installer layout check and explicit key creation. Desktop installation has not been hardware tested.
+## Wireless
+
+Run one host on the trusted LAN. Use `python bench.py` to see the board IP and
+telemetry for three minutes. Use `--seconds 600` for ten minutes. The board
+broadcasts a random challenge every five seconds to UDP 49108. A signed reply
+to UDP 49109 binds the challenge and host IPv4. The host expires after 16 seconds.
+Allow inbound UDP 49108 and 49106 and TCP 49107 on the trusted subnet only.
+Broadcasts require a shared subnet without client isolation. Telemetry is
+plaintext and unauthenticated. Confirm the board IP over USB before updating.
+
+    python bench.py --board BOARD_IP --update
+
+The board polls every 15 seconds. The sender checks the build and signs the
+board challenge, length and SHA-256. The board verifies the signature, writes
+the inactive 0x1d0000-byte slot, checks the digest and selects it for reboot.
+A current-image response alone does not demonstrate a swap. Require staging,
+a subsequent matching image report and resumed telemetry after uptime resets.
+
+## Read-only Stage 6
+
+Use `python stage6.py button` and press and release USER within 60 seconds.
+After verifying the physical SDA/SCL pull-up voltages, use `python stage6.py bus`.
+It reports direction, configuration, interrupt and pull-up registers and each
+GPIO level when the firmware permits it. Separate controlled transitions are
+needed to validate each channel. Disconnected analog readings do not establish
+sensor health. SHA256SUMS.txt contains historical laptop hashes only.

@@ -2,6 +2,7 @@
 #include <Preferences.h>
 #include <WiFiUdp.h>
 #include "ayab_ota.h"
+#include "discovery.h"
 namespace station {
 Preferences prefs;
 struct Config {char ssid[33];char pass[64];uint8_t host[4];};
@@ -27,6 +28,7 @@ void begin(){
 void service(){
   if(!active.ssid[0])return;
   if(!WiFi.isConnected()){
+    discovery::reset();
     if(millis()-lastAttempt>30000)connect();
     return;
   }
@@ -34,8 +36,8 @@ void service(){
   if(millis()-last<1000)return;
   last=millis();
   if(!saved)saved=prefs.putBytes("cfg",&active,sizeof(active))==sizeof(active);
-  IPAddress dest(active.host);
-  if(!active.host[0]||((uint32_t(dest)^uint32_t(WiFi.localIP()))&uint32_t(WiFi.subnetMask())))return;
+  IPAddress dest;
+  if(!discovery::resolve(dest))return;
   wireless_update::poll(dest);
   if(udp.beginPacket(dest,49106)){
     udp.printf("AYAB-V30-0BFC %lu %d %d %d %d %d %d %d",(unsigned long)millis(),analogRead(1),analogRead(2),analogRead(4),digitalRead(5),digitalRead(6),digitalRead(7),digitalRead(36));
@@ -66,4 +68,3 @@ template<class F> bool command(const uint8_t*p,size_t n,F send){
   send(q,2);return true;
 }
 }
-
