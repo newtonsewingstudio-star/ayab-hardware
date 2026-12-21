@@ -1,0 +1,4 @@
+platformio==6.2.0
+cryptography==49.0.0
+pyserial==3.5
+esptool==5.3.1

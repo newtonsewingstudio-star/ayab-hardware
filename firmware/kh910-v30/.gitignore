@@ -1,0 +1,12 @@
+*.dpapi
+*.pem
+*.key
+*.bin
+*.log
+*.pfx
+*.p12
+.env*
+__pycache__/
+.pio/
+.venv/
+work/usb/
