@@ -12,3 +12,6 @@ src/ota_config.h
 src/pattern_key.h
 *.key
 *.stitch
+
+
+Patterns/

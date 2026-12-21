@@ -123,3 +123,7 @@ bar.value=2*h;info.textContent='Verified all '+h+' passes on the ESP32.';stop();
 }catch(err){info.textContent=err.message}finally{if(epoch==session)$('send').disabled=!paired}})
 })
 if(location.protocol=='http:'&&window.isSecureContext&&'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js')
+
+
+$('saved').insertAdjacentHTML('afterend','<button id="quickLib" title="Browse all Stitch World folders" style="width:auto;padding:0 12px;color:white;background:#15594e">Stitch World</button>')
+click('quickLib',()=>{book='';query='';page=0;fav=false;window.filterColor='';library()})

@@ -69,9 +69,10 @@ class Studio:
                          ('Mirror',lambda:self.transform('mirror')),('Flip',lambda:self.transform('flip')),
                          ('Invert',lambda:self.transform('invert'))]:
             button(tools,name,cmd,side='left',padx=(0,4))
-        self.preset=ttk.Combobox(tools,state='readonly',width=13,values=['Diamonds','Herringbone','Checker'])
+        self.preset=ttk.Combobox(tools,state='readonly',width=12,values=['Diamonds','Herringbone','Checker'])
         self.preset.set('Diamonds')
         self.preset.pack(side='right',padx=2)
+        button(tools,'Stitch World',self.library,SEA,WHITE,side='right',padx=3)
         self.preset.bind('<<ComboboxSelected>>',self.load_sample)
         label(left,textvariable=self.metric,size=11,bold=True).pack(fill='x',pady=(0,7))
         frame=box(left,WHITE)
@@ -154,11 +155,14 @@ class Studio:
         h=simpledialog.askinteger('New chart','Rows (1–1024)',initialvalue=32,minvalue=1,maxvalue=1024)
         if h:self.set_chart(sample('Blank',w,h),'Untitled')
 
-    def open(self):
+    def library(self):
+        self.open(True)
+
+    def open(self,library=False):
         if not self.allow():return
-        path=filedialog.askopenfilename(filetypes=[('Stitch charts and images','*.stitch *.txt *.png *.jpg *.jpeg *.bmp *.gif'),('All files','*')])
+        path=filedialog.askopenfilename(initialdir=str(ROOT/'Patterns'),title='Stitch World  •  Select a book and numbered chart' if library else 'Open chart',filetypes=[('Stitch charts and images','*.stitch *.txt *.png *.jpg *.jpeg *.bmp *.gif'),('All files','*')])
         if not path:return
-        try:self.set_chart(Chart.read(path),Path(path).stem)
+        try:self.set_chart(Chart.read(path),(Path(path).parent.name+' ' if Path(path).parent.name.startswith('StitchWorld') else '')+Path(path).stem)
         except Exception as e:messagebox.showerror('Cannot load chart',str(e))
 
     def save(self):
