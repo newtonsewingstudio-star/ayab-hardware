@@ -56,20 +56,20 @@ $('open').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value
 if(/\.stitch$/i.test(f.name)){let o=JSON.parse(await f.text());load(n,o.rows,o.colors?.length==2&&o.colors.every(c=>/^#[a-f0-9]{6}$/i.test(c))?o.colors:state.colors)}
 else if(/\.txt$/i.test(f.name))load(n,(await f.text()).trim().split(/\r?\n/))
 else{let im=new Image();im.src=URL.createObjectURL(f);await im.decode();let a=document.createElement('canvas'),c=a.getContext('2d'),s=Math.min(1,200/im.width,1024/im.height),w=a.width=Math.max(2,Math.round(im.width*s)),h=a.height=Math.max(1,Math.round(im.height*s));c.fillStyle='white';c.fillRect(0,0,w,h);c.drawImage(im,0,0,w,h);let p=c.getImageData(0,0,w,h).data;load(n,Array.from({length:h},(_,j)=>Array.from({length:w},(_,i)=>{let k=(j*w+i)*4;return p[k]*.3+p[k+1]*.59+p[k+2]*.11<128?'#':'.'}).join('')));URL.revokeObjectURL(im.src)}}catch{alert('Cannot read this file.')}}
-click('files',()=>{modal('File','<div class="filelist"><button id="blank">New chart</button><button id="browse">Stitch World library</button><button id="upload">Open image, text or .stitch</button><button id="download">Save .stitch</button><a class="btn" href="/offline">Download offline editor</a></div>');for(let [a,b] of Object.entries({blank:'new',browse:'library',upload:'import',download:'save'}))click(a,()=>{d.close();$(b).click()})})
+click('files',()=>{modal('File','<div class="filelist"><button id="blank">New chart</button><button id="browse">Pattern library</button><button id="upload">Open image, text or .stitch</button><button id="download">Save .stitch</button><a class="btn" href="/offline">Download offline editor</a></div>');for(let [a,b] of Object.entries({blank:'new',browse:'library',upload:'import',download:'save'}))click(a,()=>{d.close();$(b).click()})})
 save()
 
-let catalog,books=['Book I','Book II','Book III','Extras'],favorites=new Set(JSON.parse(localStorage.faves||'[]')),page=0,book='',query='',fav=false
-$('import').insertAdjacentHTML('beforebegin','<button class="solid" id="library">Stitch World · 1,341</button>')
+let catalog,books=['Book I','Book II','Book III','Extras','KH910','Superba'],favorites=new Set(JSON.parse(localStorage.faves||'[]')),page=0,book='',query='',fav=false
+$('import').insertAdjacentHTML('beforebegin','<button class="solid" id="library">Patterns · 2,277</button>')
 function chunks(r){return r[5].match(new RegExp('.{'+r[2]+'}','g'))}
 function titleOf(r){return books[r[0]]+' · '+String(r[1]).padStart(3,'0')}
 async function library(){
-modal('Stitch World','<p>Loading charts…</p>',true)
+modal('Pattern library','<p>Loading charts…</p>',true)
 try{catalog??=await (await fetch('/catalog')).json()}catch{body.textContent='Connect to the desktop to load the library.';return}
-body.innerHTML='<div class="filters"><input id="query" placeholder="Pattern number" inputmode="numeric"><select id="books"><option value="">All books</option>'+books.map((b,i)=>'<option value="'+i+'">'+b+'</option>').join('')+'</select><select id="type"><option value="">All colors</option><option value="2">Two colors</option><option value="3">Multicolor</option></select><button id="faves" title="Favorites">♥</button></div><p id="stats"></p><div class="catalog" id="list"></div><div class="pager"><button id="prev">Previous</button><span id="pages"></span><button id="next">Next</button></div><small>Source · AYAB Patterns / StitchWorld collections. Chart data only, without machine instructions.</small>'
+body.innerHTML='<div class="filters"><input id="query" placeholder="Pattern number" inputmode="numeric"><select id="books"><option value="">All books</option>'+books.map((b,i)=>'<option value="'+i+'">'+b+'</option>').join('')+'</select><select id="type"><option value="">All entries</option><option value="unique">Hide duplicates</option><option value="dupes">Duplicates</option><option value="photo">Photo only</option><option value="2">Two colors</option><option value="3">Multicolor</option></select><button id="faves" title="Favorites">♥</button></div><p id="stats"></p><div class="catalog" id="list"></div><div class="pager"><button id="prev">Previous</button><span id="pages"></span><button id="next">Next</button></div><small>AYAB Patterns · Knit Studium / Joe Almond. Superba 870–900 are photo references.</small>'
 $('books').value=book;$('query').value=query;$('type').value=window.filterColor||''
 function render(){
-let a=catalog.filter(r=>(book===''||r[0]==book)&&(!query||r[1]==+query)&&(!fav||favorites.has(titleOf(r)))&&(!window.filterColor||(filterColor=='2'?r[4].length==2:r[4].length>2)))
+let a=catalog.filter(r=>(book===''||r[0]==book)&&(!query||r[1]==+query)&&(!fav||favorites.has(titleOf(r)))&&(!window.filterColor||(window.filterColor=='unique'?!r[6]:window.filterColor=='dupes'?!!r[6]:window.filterColor=='photo'?!r[4].length:window.filterColor=='2'?r[4].length==2:r[4].length>2)))
 let max=Math.max(1,Math.ceil(a.length/30));page=Math.max(0,Math.min(page,max-1))
 $('stats').textContent=a.length+' entries · Select a chart to preview and repeat it.'
 $('pages').textContent=(page+1)+' of '+max;$('prev').disabled=!page;$('next').disabled=page+1>=max;$('faves').classList.toggle('active',fav)
@@ -77,18 +77,21 @@ $('list').replaceChildren()
 for(let r of a.slice(page*30,page*30+30)){
 let t=document.createElement('div'),name=titleOf(r);t.className='tile'
 t.innerHTML='<button class="pick"><canvas></canvas><b>'+name+'</b><small>'+r[2]+' × '+r[3]+' · '+r[4].length+' colors</small></button><button title="Favorite" class="fav '+(favorites.has(name)?'active':'')+'">'+(favorites.has(name)?'♥':'♡')+'</button>'
-thumb(t.querySelector('canvas'),chunks(r),r[4].length==2?[palette[1],palette[0]]:r[4]);t.firstChild.onclick=()=>detail(r);t.lastChild.onclick=()=>{if(favorites.has(name))favorites.delete(name);else favorites.add(name);localStorage.faves=JSON.stringify([...favorites]);render()};$('list').append(t)}
+if(!r[4].length){let im=new Image();im.src='data:image/jpeg;base64,'+r[5];im.style='object-fit:contain;width:100%;height:110px';t.querySelector('canvas').replaceWith(im);t.querySelector('small').textContent='Photo only'}
+else thumb(t.querySelector('canvas'),chunks(r),r[4].length==2?[palette[1],palette[0]]:r[4]);if(r[6])t.querySelector('small').textContent='= '+r[6];if(r[0]==5&&r[1]==493)t.querySelector('small').textContent='Blank source';t.firstChild.onclick=()=>detail(r);t.lastChild.onclick=()=>{if(favorites.has(name))favorites.delete(name);else favorites.add(name);localStorage.faves=JSON.stringify([...favorites]);render()};$('list').append(t)}
 $('list').scrollTop=0}
 click('next',()=>{page++;render()});click('prev',()=>{page--;render()});click('faves',()=>{fav=!fav;page=0;render()})
 $('query').oninput=()=>{query=$('query').value.trim();page=0;render()};$('books').onchange=()=>{book=$('books').value;page=0;render()};$('type').onchange=()=>{window.filterColor=$('type').value;page=0;render()};render()}
 click('library',library)
 function detail(r){
+if(!r[4].length||(r[0]==5&&r[1]==493)){
+modal(titleOf(r),(!r[4].length?'<img style="width:100%;max-height:55vh;object-fit:contain" src="data:image/jpeg;base64,'+r[5]+'"><p>Photo only. No digital chart available.</p>':'<p>Source file is completely white. No usable stitch data.</p>')+'<button id="return">Back to gallery</button>');click('return',library);return}
 let [b,n,w,h,cols]=r,rows=chunks(r),selected=new Set(cols.map((_,i)=>i).filter(i=>i>0||cols.length==1))
-modal('Stitch World '+titleOf(r),'<canvas class="patternDetail" style="object-fit:contain" id="detail"></canvas><p>'+w+' stitches × '+h+' rows. Select source colors for the dark stitches. This creates a two-tone simulation mask.</p><div class="choose" id="choose"></div><form><div class="flex"><label>Across<input id="ac" required type=number></label><label>Down<input id="dn" required type=number></label></div><div class="flex"><button type=button id="back">Back</button><button class="solid grow" id="use">Open chart</button></div></form>')
-thumb($('detail'),rows,cols)
+modal(titleOf(r),'<canvas class="patternDetail" style="object-fit:contain" id="detail"></canvas><p>'+w+' stitches × '+h+' rows. Select source colors for the dark stitches. This creates a two-tone simulation mask.</p><div class="choose" id="choose"></div><form><div class="flex"><label>Across<input id="ac" required type=number></label><label>Down<input id="dn" required type=number></label></div><div class="flex"><button type=button id="back">Back</button><button class="solid grow" id="use">Open chart</button></div></form>')
+if(r[6])$('detail').insertAdjacentHTML('afterend','<p>Exact match to '+r[6]+'</p>');thumb($('detail'),rows,cols)
 cols.forEach((c,i)=>{let btn=document.createElement('button');btn.innerHTML='<span style="background:'+c+'"></span>'+(i+1);btn.classList.toggle('active',selected.has(i));btn.onclick=()=>{if(selected.has(i))selected.delete(i);else selected.add(i);btn.classList.toggle('active',selected.has(i));$('use').disabled=!selected.size};$('choose').append(btn)})
 Object.assign($('ac'),{min:w==1?2:1,max:Math.floor(200/w),value:w==1?2:1});Object.assign($('dn'),{min:1,max:Math.floor(1024/h),value:1})
-click('back',library);body.querySelector('form').onsubmit=e=>{e.preventDefault();let lines=rows.map(x=>[...x].map(i=>selected.has(+i)?'#':'.').join('').repeat(+$('ac').value));load('SW '+titleOf(r),Array(+$('dn').value).fill(lines).flat())}}
+click('back',library);body.querySelector('form').onsubmit=e=>{e.preventDefault();let lines=rows.map(x=>[...x].map(i=>selected.has(+i)?'#':'.').join('').repeat(+$('ac').value));load(titleOf(r),Array(+$('dn').value).fill(lines).flat())}}
 
 
 let key=location.hash.slice(6),paired=false
@@ -125,5 +128,5 @@ bar.value=2*h;info.textContent='Verified all '+h+' passes on the ESP32.';stop();
 if(location.protocol=='http:'&&window.isSecureContext&&'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js')
 
 
-$('saved').insertAdjacentHTML('afterend','<button id="quickLib" title="Browse all Stitch World folders" style="width:auto;padding:0 12px;color:white;background:#15594e">Stitch World</button>')
+$('saved').insertAdjacentHTML('afterend','<button id="quickLib" title="Browse all Stitch World folders" style="width:auto;padding:0 12px;color:white;background:#15594e">Patterns</button>')
 click('quickLib',()=>{book='';query='';page=0;fav=false;window.filterColor='';library()})

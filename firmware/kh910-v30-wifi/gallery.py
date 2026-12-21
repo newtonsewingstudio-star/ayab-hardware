@@ -1,14 +1,14 @@
 """Visual library for the local Stitch World collections."""
 import tkinter as tk
 from tkinter import ttk
-import gzip,json
+import gzip,json,base64,io
 from pathlib import Path
 from PIL import Image,ImageTk
 from stitch import Chart
 
 ROOT=Path(__file__).parent
-BOOKS=['Book I','Book II','Book III','Extras']
-DIRS=['StitchWorld','StitchWorld2','StitchWorld3','StitchWorldExtras']
+BOOKS=['Book I','Book II','Book III','Extras','KH910','Superba']
+DIRS=['StitchWorld','StitchWorld2','StitchWorld3','StitchWorldExtras','KH910','Superba']
 INK='#183b38'
 PAPER='#f5f3ea'
 TEAL='#146255'
@@ -20,6 +20,12 @@ def chart(record):
 
 def picture(record,width=180,height=118,mask=False):
     b,n,w,h,pal,data,_=record
+    if not pal:
+        img=Image.open(io.BytesIO(base64.b64decode(data))).convert('RGB')
+        img.thumbnail((width,height))
+        dst=Image.new('RGB',(width,height),PAPER)
+        dst.paste(img,((width-img.width)//2,(height-img.height)//2))
+        return dst
     if mask or len(pal)==2:
         pal=['#ffefce' if i==0 and len(pal)>1 else '#18544e' for i in range(len(pal))]
     colors=[bytes.fromhex(c[1:]) for c in pal]
@@ -42,13 +48,15 @@ class Gallery:
         self.app=app
         self.all=json.loads(gzip.decompress((ROOT/'work/catalog.json.gz').read_bytes()))
         win=self.win=tk.Toplevel(app.win)
-        win.title('Stitch World  /  Visual library')
+        win.title('Stitch Studio  /  Pattern library')
         win.configure(bg=PAPER)
         win.geometry(f'{min(1050,win.winfo_screenwidth()-40)}x{min(790,win.winfo_screenheight()-90)}')
         win.minsize(780,560)
         bar=tk.Frame(win,bg=INK)
         bar.pack(fill='x')
-        tk.Label(bar,text='Stitch World',font=('Georgia',19,'bold'),bg=INK,fg='white').pack(side='left',padx=20,pady=14)
+        tk.Label(bar,text='Patterns',font=('Georgia',19,'bold'),bg=INK,fg='white').pack(side='left',padx=20,pady=14)
+        self.unique=tk.BooleanVar()
+        ttk.Checkbutton(bar,text='Hide duplicates',variable=self.unique,command=self.filter).pack(side='right',padx=8)
         self.query=tk.StringVar()
         tk.Entry(bar,textvariable=self.query,width=9,font=('Segoe UI',12)).pack(side='right',padx=(4,18))
         tk.Label(bar,text='Pattern no.',bg=INK,fg='white').pack(side='right')
@@ -89,7 +97,7 @@ class Gallery:
     def filter(self,*args):
         b=self.book.current()-1
         q=self.query.get().strip().lstrip('#')
-        self.items=[r for r in self.all if (b<0 or r[0]==b) and (not q or str(r[1])==q.lstrip('0'))]
+        self.items=[r for r in self.all if (not self.unique.get() or not r[6]) and (b<0 or r[0]==b) and (not q or str(r[1])==q.lstrip('0'))]
         self.page=0
         self.render()
 
@@ -98,6 +106,10 @@ class Gallery:
         if 0<=n*12<len(self.items):
             self.page=n
             self.render()
+
+    def caption(self,r):
+        size='Photo only' if not r[4] else ('Blank source' if r[:2]==[5,493] else f'{r[2]} × {r[3]}')
+        return f'{BOOKS[r[0]]} #{r[1]:03} · '+('Duplicate' if r[6] else size)
 
     def render(self):
         if not self.grid.winfo_exists():return
@@ -113,14 +125,14 @@ class Gallery:
             im=ImageTk.PhotoImage(picture(r,w,h))
             b=tk.Button(self.grid,image=im,compound='top',relief='flat',bg='white',fg=INK,
                         activebackground='#d4e9df',font=('Segoe UI',10,'bold'),cursor='hand2',
-                        text=f'{BOOKS[r[0]]}  #{r[1]:03}    ·    {r[2]} × {r[3]}',
+                        text=self.caption(r),
                         command=lambda rec=r:self.detail(rec))
             b.image=im
             b.grid(row=i//4,column=i%4,padx=5,pady=5,sticky='nsew')
 
     def detail(self,r):
         win=tk.Toplevel(self.win)
-        name=f'Stitch World {BOOKS[r[0]]} #{r[1]:03}'
+        name=f'{BOOKS[r[0]]} #{r[1]:03}'
         win.title(name)
         win.configure(bg=PAPER)
         win.transient(self.win)
@@ -130,6 +142,12 @@ class Gallery:
         lab=tk.Label(win,image=im,bg=PAPER)
         lab.image=im
         lab.pack(padx=18)
+        if not r[4] or r[:2]==[5,493]:
+            msg='Photo reference only. No digital stitch chart.' if not r[4] else 'The publisher supplied an empty white chart.'
+            tk.Label(win,text=msg,bg=PAPER,fg=INK).pack(pady=8)
+            self.button(win,'Back to gallery',win.destroy).pack(pady=10)
+            return
+        if r[6]:tk.Label(win,text='Exact match to '+r[6],bg=PAPER,fg=TEAL).pack()
         tk.Label(win,text=f'{r[2]} stitches × {r[3]} rows   •   {len(r[4])} source colors   •   Repeats shown for small designs',bg=PAPER,fg=INK).pack(pady=8)
         def open_it():
             win.grab_release()

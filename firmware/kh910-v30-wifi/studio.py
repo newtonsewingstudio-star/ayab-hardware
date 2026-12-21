@@ -72,7 +72,7 @@ class Studio:
         self.preset=ttk.Combobox(tools,state='readonly',width=12,values=['Diamonds','Herringbone','Checker'])
         self.preset.set('Diamonds')
         self.preset.pack(side='right',padx=2)
-        button(tools,'Stitch World',self.library,SEA,WHITE,side='right',padx=3)
+        button(tools,'Patterns',self.library,SEA,WHITE,side='right',padx=3)
         self.preset.bind('<<ComboboxSelected>>',self.load_sample)
         label(left,textvariable=self.metric,size=11,bold=True).pack(fill='x',pady=(0,7))
         frame=box(left,WHITE)

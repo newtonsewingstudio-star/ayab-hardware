@@ -1,7 +1,5 @@
 # Rev B V30 Stage 6 | ArduinoOTA
 
-[Stitch Studio and Wi-Fi simulation](STUDIO.md) provides the standalone pattern editor and pass replay. Restore the private work/simulation.key for the existing board before running prepare_sim.py. Keep the generated header private.
-
 This separate project continues the laptop Wi-Fi recovery firmware. Use only
 on a board already running the matching password-protected ArduinoOTA build.
 The older signed TCP poller cannot install this image. No change to the 4 MB
@@ -13,15 +11,13 @@ private recovery folder outside Git. Neither belongs in source control.
 Copy tools/espota.py from the installed Arduino ESP32 3.3.12 framework into
 this directory, or use the matching laptop recovery copy.
 
-    python -m pip install -r studio-requirements.txt
-    python prepare_sim.py
     pio run
     python test_wifi.py
     python v30_verify.py
     python v30_verify.py --send
     python v30_verify.py --monitor
 
-The commands before --send are setup and offline checks. The sender verifies
+The first three commands build and run offline checks. The sender verifies
 the original board MAC in the Windows neighbor table, checks the image and
 table, sends over ArduinoOTA and listens for the expected running digest.
 Close other UDP 49106 listeners first. OTA uses UDP 3232 with a TCP callback
@@ -53,20 +49,18 @@ Rev B V30 physical bench results in ota_1 after wireless transfer
 - SDA/SCL pull-up voltage assumed from design, not measured.
 - Individual channel transitions and output drive remain untested.
 
-## KH910 carriage and end-sensor capture
+## Local indicator test
 
-Rev A reached carriage and Hall sensing per the operator. Solenoid firing
-was unavailable. This build keeps the expander in its original state and
-adds passive inputs only. USER release now resets motion counters and
-Hall extrema. The earlier indicator sequence is inactive.
+Keep the machine disconnected. A software restart, including a successful
+Wi-Fi update, starts one sequence at 15 seconds uptime. Press and release
+USER to run it again while idle. A normal power-on awaits USER. The LEDs
+use open-drain active-low drive on GPIO 33, 34 and 35. Each lights for
+1.6 seconds in red, green, yellow order with a 0.6 second gap. GPIO 38
+drives two 160 ms PWM bursts at 2700 Hz. The pins then return to idle.
+Avoid starting another upload or pressing USER during the sequence.
 
-Run python motion_read.py BOARD_IP --seconds 120 with other listeners closed.
-The CSV under work contains cumulative counts per epoch at about 5 Hz.
-A/B positive order is 00, 01, 11, 10 in B:A notation. Determine physical
-direction from an observed pass. Counts are transitions, not needle indices.
-Invalid counts record observed two-bit jumps. Belt phase edges are separate.
-The abp field packs A, B, BP in bits 0, 1, 2. The kl field packs right
-K and L in bits 0 and 1 with independent edge counts. Analog fields are
-raw ADC samples and running minima/maxima. The right ADC is auxiliary
-on KH910. Check maxGapMs for sampling pauses. Short pulses may be missed.
-Each boot starts a fresh capture. No needle selection or solenoid actuation.
+Run python panel_read.py BOARD_IP with other telemetry listeners closed.
+The V30-PANEL-1 fields are uptime in ms, run number, step, low-level
+readback mask (red 1, green 2, yellow 4), PWM burst count and driver error
+count. A completed run reports step 9. Check the LEDs and sound directly.
+A low GPIO reading or successful PWM call cannot confirm light or sound.
