@@ -76,16 +76,10 @@ bool readMcpRegister(uint8_t reg, uint8_t& value) {
   return true;
 }
 
-void sendMcpRegisters() {
-  if (!i2cInitialized) {
-    reva::initI2C0();
-    i2cInitialized = true;
-  }
-
-  uint8_t response[13] = {
-      CNF_MCP_REGISTERS, INPUT_SNAPSHOT_VERSION, MCP23017_ADDRESS,
-      0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-  };
+void snapshot(uint8_t (&response)[13]) {
+  response[0]=CNF_MCP_REGISTERS;
+  response[1]=INPUT_SNAPSHOT_VERSION;
+  response[2]=MCP23017_ADDRESS;
   const bool configurationRead =
       readMcpRegister(0x00, response[3]) &&
       readMcpRegister(0x01, response[4]) &&
@@ -98,13 +92,48 @@ void sendMcpRegisters() {
   if (configurationRead) {
     response[12] |= 0x01;
     if (response[3] == 0xFF && response[4] == 0xFF &&
-        response[6] == 0 && response[7] == 0 &&
+        response[5] == 0 && response[6] == 0 && response[7] == 0 &&
         readMcpRegister(0x12, response[10]) &&
         readMcpRegister(0x13, response[11])) {
       response[12] |= 0x02;
     }
   }
+}
+
+void sendMcpRegisters() {
+  if (!i2cInitialized) {
+    reva::initI2C0();
+    i2cInitialized = true;
+  }
+  uint8_t response[13]{};
+  snapshot(response);
   sendSlip(response, sizeof(response));
+}
+
+// One transaction sequence per boot. Repeat the cached report, never poll the bus.
+void benchMcp() {
+  static uint32_t sampled=0, last=0;
+  static uint8_t data[13]{};
+  static bool ack=false;
+  uint32_t now=millis();
+  if (!WiFi.isConnected() || now<8000 || now-last<2000) return;
+  last=now;
+  if (!sampled) {
+    sampled=now;
+    if (!i2cInitialized) {
+      reva::initI2C0();
+      i2cInitialized=true;
+    }
+    Wire.setTimeOut(50);
+    ack=reva::probeI2C0(MCP23017_ADDRESS);
+    if (ack) snapshot(data);
+  }
+  auto& out=station::udp;
+  if (out.beginPacket(WiFi.broadcastIP(),49106)) {
+    out.printf("V30-MCP-1 %lu %02x %u ",(unsigned long)sampled,MCP23017_ADDRESS,unsigned(ack));
+    for (auto value:data) out.printf("%02x",unsigned(value));
+    out.endPacket();
+  }
 }
 
 void onPacket(const uint8_t* packet, size_t length) {
@@ -146,6 +175,7 @@ void setup() {
 }
 
 void loop() { station::service();
+  benchMcp();
   while (Serial.available()) {
     decoder.feed(static_cast<uint8_t>(Serial.read()), onPacket);
   }

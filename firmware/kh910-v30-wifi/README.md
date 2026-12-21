@@ -31,4 +31,20 @@ uptime in ms, running slot, application validation digest and debounced
 USER press and release totals since boot. Hold USER for about one second
 then release. Check both totals increase within the same boot. A button
 transition during a blocking OTA operation may be missed. Machine outputs
-remain disabled. No automatic expander probe or output tests.
+remain disabled.
+
+## MCP23017 boot snapshot
+
+After eight seconds and Wi-Fi association the bench build probes only 0x20
+on GPIO 8/9 at 100 kHz. It selects register addresses for reading without
+writing configuration or output data. The V30-MCP-1 packet repeats the
+cached result every two seconds. Use python mcp_read.py BOARD_IP with
+other listeners closed. Repeated packets are not independent measurements.
+
+Rev B V30 physical bench results in ota_1 after wireless transfer
+
+- Address 0x20 acknowledged. IODIRA and IODIRB both read 0xFF.
+- IOCON, GPINTENA/B and GPPUA/B read zero. GPIOA/B read zero at 8000 ms.
+- USER recorded one press and one release on the preceding ota_0 build.
+- SDA/SCL pull-up voltage assumed from design, not measured.
+- Individual channel transitions and output drive remain untested.
