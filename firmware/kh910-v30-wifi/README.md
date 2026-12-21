@@ -48,3 +48,19 @@ Rev B V30 physical bench results in ota_1 after wireless transfer
 - USER recorded one press and one release on the preceding ota_0 build.
 - SDA/SCL pull-up voltage assumed from design, not measured.
 - Individual channel transitions and output drive remain untested.
+
+## Local indicator test
+
+Keep the machine disconnected. A software restart, including a successful
+Wi-Fi update, starts one sequence at 15 seconds uptime. Press and release
+USER to run it again while idle. A normal power-on awaits USER. The LEDs
+use open-drain active-low drive on GPIO 33, 34 and 35. Each lights for
+1.6 seconds in red, green, yellow order with a 0.6 second gap. GPIO 38
+drives two 160 ms PWM bursts at 2700 Hz. The pins then return to idle.
+Avoid starting another upload or pressing USER during the sequence.
+
+Run python panel_read.py BOARD_IP with other telemetry listeners closed.
+The V30-PANEL-1 fields are uptime in ms, run number, step, low-level
+readback mask (red 1, green 2, yellow 4), PWM burst count and driver error
+count. A completed run reports step 9. Check the LEDs and sound directly.
+A low GPIO reading or successful PWM call cannot confirm light or sound.
