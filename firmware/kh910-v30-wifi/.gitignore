@@ -1,0 +1,10 @@
+work/
+.pio/
+*.bin
+ota-password.txt
+core/
+buildcore/
+__pycache__/
+
+src/ota_config.h
+*.log
