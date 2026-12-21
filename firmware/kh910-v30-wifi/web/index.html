@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Stitch Studio</title><meta name="theme-color" content="#17473f">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Stitch Studio">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon.png"><link rel="icon" href="/icon.png">
+<style>/*STYLE*/</style></head><body>
+<header>
+<div class="brand"><svg viewBox="0 0 48 48" width="41" height="41" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="21" cy="25" r="17"/><path d="M7 16Q23 14 36 33M12 11Q29 11 38 27M5 22Q15 19 30 39M9 37Q11 29 19 26M15 41Q17 33 23 30M28 14L35 3M34 19L44 10M27 41Q35 37 39 41T46 40"/><circle cx="35" cy="3" r="1.4"/><circle cx="44" cy="10" r="1.4"/></svg><span>Stitch Studio</span></div>
+<nav><button id="chart" class="active" data-icon="grid">Chart</button><button id="fabric" data-icon="knit">Fabric<span class="long">preview</span></button></nav>
+<div class="actions">
+<button id="files" data-icon="folder" title="Open or create"><span>File</span><i data-icon="down"></i></button>
+<button id="save" data-icon="download" title="Save .stitch"><span>Save</span></button>
+<button id="simulate" class="solid" data-icon="play">Simulate</button>
+</div>
+</header>
+<main>
+<section id="desk">
+<div class="topline"><div><button id="title" title="Rename chart"><b id="name">Nordic Star</b><i data-icon="edit"></i></button><div id="dims"></div></div>
+<div class="right"><span id="saved">Saved locally</span><button id="undo" title="Undo" data-icon="undo"></button><button id="redo" title="Redo" data-icon="redo"></button><button id="drawer" data-icon="settings" title="Pattern settings"></button></div></div>
+<div class="stage" id="stage">
+<canvas id="board" aria-label="Interactive stitch chart"></canvas>
+<div class="rail" id="tools">
+<button data-tool="draw" data-icon="pen" title="Pencil (B)" class="active"></button>
+<button data-tool="erase" data-icon="erase" title="Eraser (E)"></button>
+<button data-tool="fill" data-icon="fill" title="Flood fill (F)"></button>
+<button data-tool="line" data-icon="line" title="Straight line (L)"></button>
+<hr><button data-tool="pan" data-icon="hand" title="Move (H)"></button>
+</div>
+<div class="zoom"><button data-icon="minus" title="Zoom out" id="out"></button><button id="scale" title="Fit chart">100%</button><button data-icon="plus" title="Zoom in" id="in"></button><hr><button data-icon="fit" title="Fit chart" id="fit"></button></div>
+<div id="hint" role="status"></div>
+</div>
+<footer><span id="position">Pencil &nbsp;·&nbsp; Drag to paint</span><span id="linked">Checking desktop…</span></footer>
+</section>
+<div id="shade"></div>
+<aside id="side">
+<div class="panel"><div class="sectiontitle"><h2>Yarn colors</h2><button title="Swap palette" id="swap" data-icon="swap"></button><button title="Close settings" id="hide" data-icon="x"></button></div>
+<div id="colors"></div><div id="swatches"></div>
+</div>
+<div class="panel"><div class="sectiontitle"><h2>Transform</h2></div>
+<div class="transforms"><button data-icon="mirror" id="mirror">Mirror</button><button data-icon="flip" id="flip">Flip</button><button data-icon="invert" id="invert">Invert</button></div>
+</div>
+<div class="panel library"><div class="sectiontitle"><h2>Patterns</h2><button id="new" title="New blank chart" data-icon="plus"></button></div>
+<div id="samples"></div>
+<button class="outline" id="import" data-icon="upload">Import pattern</button></div>
+<div class="connection"><i data-icon="shield"></i><div><strong>KH910 · Rev B</strong><small>Simulation only · Outputs off</small></div></div>
+</aside>
+</main>
+<input type="file" hidden id="open" accept=".stitch,.txt,.png,.jpg,.jpeg,.gif,.webp,image/*">
+<dialog id="dialog"><div class="dhead"><h2 id="dtitle"></h2><button data-icon="x" id="close" title="Close"></button></div><div id="body"></div></dialog>
+<script>/*SCRIPT*/</script>
+</body></html>
