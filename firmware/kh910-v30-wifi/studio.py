@@ -156,7 +156,8 @@ class Studio:
         if h:self.set_chart(sample('Blank',w,h),'Untitled')
 
     def library(self):
-        self.open(True)
+        from gallery import Gallery
+        self.gallery=Gallery(self)
 
     def open(self,library=False):
         if not self.allow():return
