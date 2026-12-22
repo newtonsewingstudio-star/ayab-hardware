@@ -8,3 +8,23 @@ __pycache__/
 
 src/ota_config.h
 *.log
+
+src/pattern_key.h
+*.key
+*.stitch
+
+
+Patterns/
+V31/src/ota_config.h
+V31/src/pattern_key.h
+V32/src/ota_config.h
+V32/src/pattern_key.h
+
+*.pem
+*.dpapi
+*.zip
+*.7z
+.env*
+**/ota_config.h
+**/pattern_key.h
+*.elf

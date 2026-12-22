@@ -17,7 +17,7 @@ void connect(){
 }
 void begin(){
   WiFi.persistent(false);
-  WiFi.setHostname("ayab-v30-0bfc");
+  WiFi.setHostname("ayab-v30-0000");
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
   if(prefs.begin("ayab-client",false)&&prefs.getBytesLength("cfg")==sizeof(active)){
@@ -63,7 +63,7 @@ void service(){
     return;
   }
   if(!ready){
-    ArduinoOTA.setHostname("ayab-v30-0bfc");
+    ArduinoOTA.setHostname("ayab-v30-0000");
     ArduinoOTA.setPasswordHash(OTA_HASH);
     ArduinoOTA.begin();ready=true;
   }
@@ -74,7 +74,7 @@ void service(){
   if(!saved)saved=prefs.putBytes("cfg",&active,sizeof(active))==sizeof(active);
   IPAddress dest=WiFi.broadcastIP();
   if(udp.beginPacket(dest,49106)){
-    udp.printf("AYAB-V30-0BFC %lu %d %d %d %d %d %d %d",(unsigned long)millis(),analogRead(1),analogRead(2),analogRead(4),digitalRead(5),digitalRead(6),digitalRead(7),digitalRead(36));
+    udp.printf("AYAB-V30-0000 %lu %d %d %d %d %d %d %d",(unsigned long)millis(),analogRead(1),analogRead(2),analogRead(4),digitalRead(5),digitalRead(6),digitalRead(7),digitalRead(36));
     udp.endPacket();
   }
   reportBuild(dest);
@@ -103,3 +103,4 @@ template<class F> bool command(const uint8_t*p,size_t n,F send){
   send(q,2);return true;
 }
 }
+

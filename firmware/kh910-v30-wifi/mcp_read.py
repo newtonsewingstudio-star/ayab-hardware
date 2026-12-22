@@ -36,3 +36,4 @@ if __name__=='__main__':
                 decode(a)
                 break
         else:raise SystemExit('No matching boot report')
+

@@ -29,7 +29,7 @@ def observe(ip,digest,seconds):
             except socket.timeout:continue
             if addr[0]!=ip:continue
             a=data.decode('ascii','ignore').split()
-            if len(a)==9 and a[0]=='AYAB-V30-0BFC' and all(x.isdigit() for x in a[1:]):
+            if len(a)==9 and a[0]=='AYAB-V30-0000' and all(x.isdigit() for x in a[1:]):
                 if not raw: print('Raw telemetry',a[1:],flush=True)
                 raw=True
             if len(a)!=6 or a[0]!='V30-STATUS-1' or a[3]!=digest or a[2] not in ('ota_0','ota_1'):continue
@@ -45,10 +45,11 @@ if __name__=='__main__':
     if '--send' not in sys.argv and '--monitor' not in sys.argv:sys.exit()
     ip,up=hear(15)
     mac=subprocess.check_output(['powershell.exe','-NoProfile','-Command',f'(Get-NetNeighbor -IPAddress {ip}).LinkLayerAddress'],text=True)
-    if mac.strip().upper()!='1C-29-04-CB-0B-FC':raise SystemExit('Unexpected neighbor')
+    if mac.strip().upper()!='PRIVATE-MAC-REQUIRED':raise SystemExit('Unexpected neighbor')
     print('Original board',ip,up,flush=True)
     if '--send' in sys.argv:
         if up<30000:raise SystemExit('Wait for stable boot')
         rc=espota.main(['-i',ip,'-P','49108','-a',pw,'-f',str(f)])
         print('OTA sender result',rc,flush=True)
     observe(ip,digest,60)
+

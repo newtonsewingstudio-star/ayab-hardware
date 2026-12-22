@@ -10,7 +10,7 @@ def hear(seconds,expected=None):
    try: data,addr=s.recvfrom(512)
    except socket.timeout:break
    fields=data.split()
-   if len(fields)==9 and fields[0]==b'AYAB-V30-0BFC' and fields[1].isdigit() and (not expected or addr[0]==expected):
+   if len(fields)==9 and fields[0]==b'AYAB-V30-0000' and fields[1].isdigit() and (not expected or addr[0]==expected):
     return addr[0],int(fields[1])
  raise SystemExit('No AYAB telemetry received')
 if __name__=='__main__':

@@ -5,7 +5,8 @@
 #include "ayab_station.h"
 #include "reva_i2c.h"
 #include "reva_pins.h"
-#include "indicators.h"
+#include "motion.h"
+#include "pattern_sim.h"
 
 namespace {
 constexpr uint8_t REQ_I2C_PROBE = 0xF0;
@@ -172,14 +173,19 @@ void onPacket(const uint8_t* packet, size_t length) {
 }
 
 void setup() {
-  Serial.begin(115200); for(int i:{1,2,4,5,6,7,36})pinMode(i,INPUT); indicators::begin(); station::begin();
+  Serial.begin(115200); for(int i:{1,2,4,5,6,7,36})pinMode(i,INPUT); motion::begin(); station::begin();
 }
 
 void loop() { station::service();
   benchMcp();
-  indicators::service();
+  motion::service();
+  pattern_sim::service();
   while (Serial.available()) {
     decoder.feed(static_cast<uint8_t>(Serial.read()), onPacket);
   }
   delay(1);
 }
+
+
+
+

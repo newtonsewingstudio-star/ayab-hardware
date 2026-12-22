@@ -80,3 +80,4 @@ class Decoder {
   bool escaped_=false,invalid_=false;
 };
 }
+

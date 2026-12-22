@@ -33,7 +33,7 @@ class Studio:
         self.drawing=False
         self.result=None
         self.ip=tk.StringVar()
-        self.status=tk.StringVar(value='Choose a sample or draw on the chart.')
+        self.status=tk.StringVar(value='Choose a pattern or draw on the chart.')
         self.metric=tk.StringVar()
         self.passname=tk.StringVar()
         self.source=tk.StringVar()
@@ -54,7 +54,7 @@ class Studio:
         head=box(win,INK)
         head.pack(fill='x')
         label(head,'Stitch Studio',19,WHITE,True).pack(side='left',padx=(22,16),pady=13)
-        label(head,'KH910   /   V30',10,MINT,True).pack(side='left')
+        label(head,'KH910   /   V32 tools',10,MINT,True).pack(side='left')
         label(head,'SIMULATION ONLY     •     MACHINE OUTPUTS OFF',10,MINT,True).pack(side='right',padx=22)
         main=box(win,PAPER)
         main.pack(fill='both',expand=True,padx=20,pady=16)
@@ -69,11 +69,18 @@ class Studio:
                          ('Mirror',lambda:self.transform('mirror')),('Flip',lambda:self.transform('flip')),
                          ('Invert',lambda:self.transform('invert'))]:
             button(tools,name,cmd,side='left',padx=(0,4))
-        self.preset=ttk.Combobox(tools,state='readonly',width=12,values=['Diamonds','Herringbone','Checker'])
-        self.preset.set('Diamonds')
-        self.preset.pack(side='right',padx=2)
         button(tools,'Patterns',self.library,SEA,WHITE,side='right',padx=3)
-        self.preset.bind('<<ComboboxSelected>>',self.load_sample)
+        import transform_window
+        button(tools,'Transform',lambda:transform_window.launch(self),SEA,WHITE,side='right',padx=2)
+        from loom import layout,viewer
+        design=box(left,PAPER)
+        design.pack(fill='x',pady=(0,6))
+        for text,action in [('Layout / repeat',lambda:layout(self,self.chart,self.name)),('Fabric preview',lambda:viewer(self)),('Virtual machine',lambda:viewer(self,True))]:
+            button(design,text,action,SEA,WHITE,side='left',padx=(0,5))
+        import rehearsal
+        import machine32
+        button(design,'Setup · V32',lambda:machine32.window(self),SEA,WHITE,side='right')
+        button(design,'Carriage',lambda:rehearsal.window(self),WHITE,INK,side='left')
         label(left,textvariable=self.metric,size=11,bold=True).pack(fill='x',pady=(0,7))
         frame=box(left,WHITE)
         frame.pack(fill='both',expand=True)
@@ -124,12 +131,23 @@ class Studio:
         self.win.protocol('WM_DELETE_WINDOW',self.close)
         self.win.bind('<Control-z>',lambda e:self.undo())
         self.win.bind('<Control-s>',lambda e:self.save())
-        self.win.after(40,self.tick)
+        self.tick_id=self.win.after(40,self.tick)
+        self.head=head
+        self.main=main
+
+    def simple(self):
+        from simple_mode import Guide
+        Guide(self,self.head)
 
     def allow(self):
         return not self.busy and (not self.dirty or messagebox.askyesno('Unsaved chart','Discard changes to this chart?'))
 
     def set_chart(self,chart,name,edited=False):
+        if not edited and hasattr(self,'guide'):
+            import uuid
+            if self.guide.pending:self.guide.record()
+            self.guide.key=uuid.uuid4().hex
+        self.tx_layers=None
         self.chart=chart
         self.name=name
         self.dirty=edited
@@ -140,6 +158,7 @@ class Studio:
         self.invalidate()
 
     def invalidate(self):
+        if hasattr(self,'guide'):self.guide.changed()
         self.result=None
         self.target.set('Local preview')
         self.progress['value']=0
@@ -159,18 +178,27 @@ class Studio:
         from gallery import Gallery
         self.gallery=Gallery(self)
 
-    def open(self,library=False):
+    def open(self,library=False,path=None):
         if not self.allow():return
-        path=filedialog.askopenfilename(initialdir=str(ROOT/'Patterns'),title='Stitch World  •  Select a book and numbered chart' if library else 'Open chart',filetypes=[('Stitch charts and images','*.stitch *.txt *.png *.jpg *.jpeg *.bmp *.gif'),('All files','*')])
+        path=path or filedialog.askopenfilename(initialdir=str(ROOT/'Patterns'),title='Stitch World  •  Select a book and numbered chart' if library else 'Open chart',filetypes=[('Stitch charts and images','*.stitch *.txt *.png *.jpg *.jpeg *.bmp *.gif'),('All files','*')])
         if not path:return
-        try:self.set_chart(Chart.read(path),(Path(path).parent.name+' ' if Path(path).parent.name.startswith('StitchWorld') else '')+Path(path).stem)
+        try:
+            data=Chart.read(path)
+            self.set_chart(data,(Path(path).parent.name+' ' if Path(path).parent.name.startswith('StitchWorld') else '')+Path(path).stem)
+            if Path(path).suffix.lower()=='.stitch':
+                import re
+                document=json.loads(Path(path).read_text(encoding='utf-8-sig'))
+                cols=document.get('colors')
+                if document.get('layers'):self.tx_layers=document['layers']
+                if isinstance(cols,list) and len(cols)==2 and all(re.fullmatch('#[0-9a-fA-F]{6}',str(v)) for v in cols):self.yarns=cols
         except Exception as e:messagebox.showerror('Cannot load chart',str(e))
 
     def save(self):
         if self.busy:return
         path=filedialog.asksaveasfilename(defaultextension='.stitch',initialfile=self.name+'.stitch',filetypes=[('Stitch chart','*.stitch')])
         if path:
-            try:self.chart.save(path)
+            try:
+                Path(path).write_text(json.dumps({'format':'stitch/1','rows':self.chart.lines,'layers':getattr(self,'tx_layers',None),'colors':getattr(self,'yarns',['#175849','#ffefce'])}),encoding='utf8')
             except OSError as e:
                 messagebox.showerror('Cannot save',str(e))
                 return
@@ -178,8 +206,6 @@ class Studio:
             self.name=Path(path).stem
             self.win.title('Stitch Studio   /   '+self.name)
 
-    def load_sample(self,e):
-        if self.allow():self.set_chart(sample(self.preset.get()),self.preset.get())
 
     def remember(self):
         self.history=(self.history+[self.chart])[-40:]
@@ -191,14 +217,13 @@ class Studio:
         if mode=='mirror':lines=tuple(r[::-1] for r in lines)
         elif mode=='flip':lines=lines[::-1]
         else:lines=tuple(r.translate(str.maketrans('.#','#.')) for r in lines)
+        self.tx_layers=None
         self.chart=Chart(lines)
         self.invalidate()
 
     def undo(self):
         if self.history and not self.busy:
-            self.chart=self.history.pop()
-            self.dirty=True
-            self.invalidate()
+            self.set_chart(self.history.pop(),self.name,True)
 
     def paint(self,e):
         if self.busy or not hasattr(self,'grid'):return
@@ -213,6 +238,7 @@ class Studio:
             self.drawing=True
         if lines[i][j]==self.ink:return
         lines[i]=lines[i][:j]+self.ink+lines[i][j+1:]
+        self.tx_layers=None
         self.chart=Chart(tuple(lines))
         self.invalidate()
 
@@ -306,7 +332,6 @@ class Studio:
         self.busy=busy
         for b in self.controls+[self.entry,self.slider]:
             b.config(state='disabled' if busy else 'normal')
-        self.preset.config(state='disabled' if busy else 'readonly')
         self.stop.config(state='normal' if busy else 'disabled')
 
     def start(self,wifi):
@@ -356,15 +381,34 @@ class Studio:
             self.jump(self.pos+1)
             if self.pos==self.chart.height-1:self.pause()
             self.next=time.monotonic()+1/self.speed.get()
-        self.win.after(40,self.tick)
+        self.tick_id=self.win.after(40,self.tick)
 
     def close(self):
         if self.busy:
             self.cancel.set()
             return
-        if self.allow():self.win.destroy()
+        if hasattr(self,'guide'):self.guide.record()
+        if self.allow():
+            self.win.after_cancel(self.tick_id)
+            self.win.destroy()
 
 if __name__=='__main__':
-    win=tk.Tk()
-    Studio(win)
+    try:
+        from tkinterdnd2 import TkinterDnD,DND_FILES
+        win=TkinterDnD.Tk()
+    except (ImportError,RuntimeError):
+        win=tk.Tk()
+    app=Studio(win)
+    app.simple()
+    if hasattr(win,'drop_target_register') and win.tk.call('package','provide','tkdnd'):
+        def dropped(e):
+            paths=win.tk.splitlist(e.data)
+            if not paths or win.grab_current() or app.busy:return
+            before=app.chart
+            app.open(path=paths[0])
+            if app.guide.active and before is not app.chart:app.guide.colors()
+        win.drop_target_register(DND_FILES)
+        win.dnd_bind('<<Drop>>',dropped)
     win.mainloop()
+
+

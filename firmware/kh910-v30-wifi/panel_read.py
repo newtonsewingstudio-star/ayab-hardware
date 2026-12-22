@@ -26,3 +26,4 @@ with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as s:
                 print('Sequence complete. Light and sound require observation.')
                 break
     else:raise SystemExit('No completed sequence for this image')
+

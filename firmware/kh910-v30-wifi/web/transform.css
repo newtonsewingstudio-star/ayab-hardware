@@ -1,0 +1,64 @@
+#ts{--txt:#193d37;--muted:#49685f;--bg:#f7f6ef;--pane:#fffefa;--line:#d8e2da;--act:#15594e;--soft:#dfede5;
+ position:fixed;inset:0;margin:auto;width:min(1320px,98vw);height:min(940px,97dvh);max-width:none;max-height:none;border:1px solid var(--line);background:var(--bg);color:var(--txt);padding:0;border-radius:18px;font:15px/1.4 'Segoe UI',sans-serif;box-sizing:border-box;overflow:hidden}
+#ts[open]{display:flex;flex-direction:column}
+#ts *{box-sizing:border-box}
+#ts::backdrop{background:#072a26bb}
+#ts button,#ts input,#ts select,#ts .tsImport{font:600 14px 'Segoe UI',sans-serif;cursor:pointer;color:var(--txt);background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:8px 11px;min-height:40px;white-space:normal;text-align:center;display:inline-flex;align-items:center;justify-content:center}
+#ts button:hover,#ts button.chosen{background:var(--soft);border-color:#7aaa96}
+#ts button:disabled{opacity:.45;cursor:default}
+#ts .strong{background:var(--act);color:white}
+#ts .wide{width:100%;margin-top:6px}
+#ts input,#ts select{width:100%;display:block;text-align:left;margin:4px 0;font-weight:400;accent-color:#187964;cursor:auto}
+#ts input[type=range]{padding:0;height:18px;min-height:24px}
+#ts .tsHead,#ts .tsFoot,#ts .tsFlex,#ts .tsTabs{display:flex;align-items:center;gap:8px}
+#ts .tsHead{background:#153e38;color:#fff;padding:14px 20px}
+#ts .tsHead b{font:23px Georgia}
+#ts .tsHead small{display:block;color:#c4e6d5;max-width:32vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ts .tsHead button{color:white;background:transparent;border-color:#71938a}
+#ts #t_close{font-size:24px;line-height:1}
+#ts .tsHead .strong{background:#f4d6bc;color:#552d20;border:none}
+#ts .push{margin-left:auto}
+#ts .tsTabs{background:var(--pane);padding:9px 18px;border-bottom:1px solid var(--line);overflow-x:auto;flex-shrink:0}
+#ts .tsTabs button{border-color:transparent;flex-shrink:0}
+#ts .tsTabs button.chosen{color:#fff;background:#15594e}
+#ts .tsMain{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(315px,33vw,410px)}
+#ts .tsStudio{min-width:0;min-height:0;display:flex;flex-direction:column;gap:9px;padding:16px}
+#ts .tsBoard{flex:1;min-height:0;position:relative;overflow:auto;background-color:#ebeae2;background-image:radial-gradient(#d0d4c9 .8px,transparent 1px);background-size:14px 14px;border-radius:14px;display:flex}
+#ts canvas{display:block;max-width:none;touch-action:auto}
+#ts #t_canvas{margin:auto;flex-shrink:0;box-shadow:0 3px 12px #16332c26}
+#ts #t_tools{background:var(--pane);padding:0 18px 30px;overflow:auto;border-left:1px solid var(--line);overscroll-behavior:contain}
+#ts h2{font:22px Georgia;margin:18px 0 7px;color:var(--txt)}
+#ts p,#ts label,#ts .tsFoot,#ts #t_note,#ts #t_size{font-size:14px;color:var(--muted);margin:6px 0 9px}
+#ts #t_note{min-height:20px;margin:0}
+#ts #t_note.bad{color:#a12b12;font-weight:bold}
+#ts .tsPair,#ts .tsTiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end;margin:8px 0}
+#ts .tsPair label{margin:0}
+#ts .tsPair button{align-self:stretch}
+#ts .tsTiles button{flex-direction:column;gap:5px;align-self:stretch;font-size:13px;overflow-wrap:anywhere;padding:8px}
+#ts .tsTiles canvas{width:100%;height:66px;object-fit:contain;image-rendering:pixelated}
+#ts .tsFoot{padding:8px 18px;margin:0;border-top:1px solid var(--line);font-size:13px}
+#ts #t_status,#ts #t_layers button{overflow-wrap:anywhere}
+#ts .tsImport{width:100%;margin:7px 0;display:block}
+#ts .tsSave{position:absolute;inset:0;background:#102c27aa;display:grid;place-items:center;padding:15px;z-index:3}
+#ts .tsSave>div{max-width:410px;padding:8px 22px 22px;background:var(--pane);border-radius:18px}
+@media(max-width:940px){
+ #ts{width:100vw;height:100dvh;border-radius:0}
+ #ts .tsHead{padding:10px 12px}
+ #ts .tsMain{grid-template-columns:minmax(0,1fr) 310px}
+ #ts .tsStudio{padding:10px}
+ #ts .tsTabs{padding:7px;gap:3px}
+ #ts .tsFlex{flex-wrap:wrap}
+ #ts #t_size{flex-basis:100%}
+ #ts button{min-height:43px}
+}
+@media(max-width:710px){
+ #ts .tsMain{grid-template-columns:1fr;grid-template-rows:46% 54%}
+ #ts .tsHead b{font-size:18px}
+ #ts .tsHead small,#ts .tsFoot .push{display:none}
+ #ts .tsHead{flex-wrap:wrap;gap:5px}
+ #ts button{min-height:34px;padding:5px 9px;font-size:13px}
+ #ts .tsStudio{padding:5px;gap:3px}
+ #ts #t_size{flex-basis:auto;margin:0}
+ #ts #t_tools{border-top:1px solid var(--line)}
+ #ts .tsFoot{padding:3px 9px}
+}
